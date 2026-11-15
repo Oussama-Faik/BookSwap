@@ -1,11 +1,81 @@
-fetch ('http://127.0.0.1:8000/api/v1/exchange-requests?status=open')
-.then(response => response.json())
-.then(data => {
-    let x=data.data
-    const divContainer = document.querySelector("#bookContainer")
-    x.forEach(element => {
-console.log(element.book.image_url);
-        divContainer.innerHTML+= `<article class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 max-w-sm">
+let requests = [];
+
+const myPromise = new Promise((resolve, reject) => {
+
+  fetch("http://127.0.0.1:8000/api/v1/exchange-requests?status=open")
+    .then((response) => response.json())
+    .then((data) => {
+      resolve(data.data);
+    })
+    .catch((error) => {
+      reject(error);
+    });
+
+});
+
+myPromise
+  .then((data) => {
+    requests = data;
+
+    document.getElementById("demandesDisponibles").textContent =
+      requests.length;
+
+    const permanent = requests.filter(
+      (element) => element.exchange_type === "permanent"
+    );
+
+    document.getElementById("échangesDéfinitifs").textContent =
+      permanent.length;
+
+    const temporary = requests.filter(
+      (element) => element.exchange_type === "temporary"
+    );
+
+    document.getElementById("échangesTemporaires").textContent =
+      temporary.length;
+
+    displayRequests(requests);
+  })
+  .catch((error) => {
+    console.log(error);
+  })
+  .finally(() => {
+    console.log("Finished");
+  });
+//*Search
+const searchInput = document.getElementById("searchInput");
+searchInput.addEventListener("input", (e) => {
+  const searchValue = e.target.value.toLowerCase();
+
+  const filterBooks = requests.filter((element) =>
+    element.book.title.toLowerCase().includes(searchValue),
+  );
+  displayRequests(filterBooks);
+});
+//*Filter
+const filter = document.getElementById("filtering");
+filter.addEventListener("change", (e) => {
+  const selected = e.target.value.toLowerCase();
+  let result;
+
+  if (selected === "all") {
+    result = requests;
+  } else {
+    result = requests.filter((element) => element.exchange_type === selected);
+  }
+
+  displayRequests(result);
+});
+//* Refresh
+document
+  .getElementById("reload")
+  .addEventListener("click", (e) => window.location.reload());
+//* Display Books
+function displayRequests(array) {
+  const divContainer = document.querySelector("#bookContainer");
+  divContainer.innerHTML = "";
+  array.forEach((element) => {
+    divContainer.innerHTML += `<article class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 max-w-sm">
 
   <!-- Header -->
   <div class="flex items-center justify-between mb-4">
@@ -70,8 +140,8 @@ console.log(element.book.image_url);
       ${element.book.created_at}
     </p>
 
-    <button
-      class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-sm font-medium transition"
+    <button 
+      class="view-details  w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-sm font-medium transition" id="${element.book.id}"
     >
       View Details
     </button>
@@ -79,9 +149,29 @@ console.log(element.book.image_url);
   </div>
 
 </article>
-`
-});
+        `
+  })
 }
-)
+//*Modal
+const bookContainer = document.getElementById("bookContainer");
 
+bookContainer.addEventListener("click", function (e) {
+    console.log(e)
+  const button = e.target.closest(".view-details");
 
+  if (button) {
+    const id = button.id;
+
+    const modal = document.getElementById("details-modal");
+ 
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+
+    console.log("Book ID:", id);
+    const closeModal = document.getElementById("close-modal-footer");
+    closeModal.addEventListener("click", () => {
+      modal.classList.remove("flex");
+      modal.classList.add("hidden");
+    });
+  }
+});
